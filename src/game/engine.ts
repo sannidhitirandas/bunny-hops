@@ -18,7 +18,33 @@ export type Enemy = {
 export type Input = { left: boolean; right: boolean; jump: boolean };
 export type BunnyAnimation = "idle" | "walk" | "jump" | "fall" | "land";
 
+export type Level = {
+  id: number;
+  name: string;
+  theme: "day" | "night";
+  worldW: number;
+  start: { x: number; y: number };
+  checkpoint: { x: number; y: number; triggerX: number };
+  platforms: Rect[];
+  bridge: Rect;
+  switch: Rect;
+  exit: Rect;
+  /** Bouncy caps that launch the bunny higher than a normal hop. */
+  springs: Rect[];
+  /** Pools drawn in the gaps; falling into a gap sends the bunny back. */
+  water: Rect[];
+  signs: { x: number; label: string }[];
+  items: Omit<Item, "collected">[];
+  enemies: Omit<Enemy, "alive">[];
+  intro: string;
+  keyHint: string;
+};
+
+export const JUMP_SPEED = 310;
+export const SPRING_SPEED = 480;
+
 export type GameState = {
+  level: Level;
   bunny: Rect & {
     vx: number;
     vy: number;
@@ -64,11 +90,112 @@ export const BRIDGE: Rect = { x: 810, y: 300, w: 200, h: 12 };
 export const SWITCH: Rect = { x: 726, y: 294, w: 32, h: 6 };
 export const EXIT: Rect = { x: 1390, y: 248, w: 34, h: 52 };
 
-export function createGame(): GameState {
+export const LEVEL_1: Level = {
+  id: 1,
+  name: "Whispering Woods",
+  theme: "day",
+  worldW: WORLD_W,
+  start: START,
+  checkpoint: CHECKPOINT,
+  platforms: PLATFORMS,
+  bridge: BRIDGE,
+  switch: SWITCH,
+  exit: EXIT,
+  springs: [],
+  water: [{ x: 810, y: 326, w: 200, h: 34 }],
+  signs: [
+    { x: 190, label: "UP ↑" },
+    { x: 705, label: "STEP ON" },
+    { x: 1355, label: "HOME →" },
+  ],
+  items: [
+    { x: 302, y: 230, kind: "star" },
+    { x: 580, y: 145, kind: "star" },
+    { x: 1270, y: 187, kind: "star" },
+    { x: 160, y: 280, kind: "carrot" },
+    { x: 410, y: 189, kind: "carrot" },
+    { x: 660, y: 280, kind: "carrot" },
+    { x: 1060, y: 280, kind: "carrot" },
+    { x: 1160, y: 230, kind: "carrot" },
+    { x: 525, y: 145, kind: "key" },
+  ],
+  enemies: [
+    { x: 390, y: 282, w: 22, h: 18, vx: 38, minX: 365, maxX: 455 },
+    { x: 1120, y: 282, w: 22, h: 18, vx: -42, minX: 1080, maxX: 1205 },
+  ],
+  intro: "A little hop is all it takes. Follow the forest path!",
+  keyHint: "This door needs the woodland key. Look up in the treetops!",
+};
+
+// Level 2: a longer night meadow with a pit to hop, bouncy caps, and three critters.
+export const LEVEL_2: Level = {
+  id: 2,
+  name: "Moonflower Meadow",
+  theme: "night",
+  worldW: 2000,
+  start: { x: 50, y: 274 },
+  checkpoint: { x: 936, y: 274, triggerX: 910 },
+  platforms: [
+    { x: 0, y: 300, w: 620, h: 60 },
+    { x: 690, y: 300, w: 490, h: 60 },
+    { x: 1400, y: 300, w: 600, h: 60 },
+    { x: 150, y: 254, w: 90, h: 16 },
+    { x: 270, y: 210, w: 90, h: 16 },
+    { x: 480, y: 170, w: 110, h: 16 },
+    { x: 610, y: 200, w: 90, h: 16 },
+    { x: 1060, y: 176, w: 100, h: 16 },
+    { x: 1195, y: 140, w: 90, h: 16 },
+    { x: 1500, y: 252, w: 100, h: 16 },
+    { x: 1630, y: 208, w: 100, h: 16 },
+  ],
+  bridge: { x: 1180, y: 300, w: 220, h: 12 },
+  switch: { x: 1130, y: 294, w: 32, h: 6 },
+  exit: { x: 1880, y: 248, w: 34, h: 52 },
+  springs: [
+    { x: 410, y: 292, w: 24, h: 8 },
+    { x: 1000, y: 292, w: 24, h: 8 },
+  ],
+  water: [
+    { x: 620, y: 326, w: 70, h: 34 },
+    { x: 1180, y: 326, w: 220, h: 34 },
+  ],
+  signs: [
+    { x: 375, label: "BOING ↑" },
+    { x: 1090, label: "STEP ON" },
+    { x: 1840, label: "HOME →" },
+  ],
+  items: [
+    { x: 315, y: 187, kind: "star" },
+    { x: 1110, y: 153, kind: "star" },
+    { x: 1680, y: 185, kind: "star" },
+    { x: 195, y: 232, kind: "carrot" },
+    { x: 535, y: 148, kind: "carrot" },
+    { x: 655, y: 178, kind: "carrot" },
+    { x: 800, y: 280, kind: "carrot" },
+    { x: 1550, y: 230, kind: "carrot" },
+    { x: 1240, y: 118, kind: "key" },
+  ],
+  enemies: [
+    { x: 300, y: 282, w: 22, h: 18, vx: 40, minX: 270, maxX: 395 },
+    { x: 760, y: 282, w: 22, h: 18, vx: -46, minX: 730, maxX: 880 },
+    { x: 1500, y: 282, w: 22, h: 18, vx: 50, minX: 1450, maxX: 1640 },
+  ],
+  intro: "The meadow glows at night. Bouncy caps send you sky-high!",
+  keyHint: "This door needs the moon key. Bounce up high above the bridge!",
+};
+
+export const LEVELS: readonly Level[] = [LEVEL_1, LEVEL_2];
+
+export function levelAt(index: number): Level {
+  return LEVELS[index] ?? LEVEL_1;
+}
+
+export function createGame(level: Level = LEVEL_1): GameState {
   return {
+    level,
     bunny: {
-      x: START.x,
-      y: START.y,
+      x: level.start.x,
+      y: level.start.y,
       w: 20,
       h: 26,
       vx: 0,
@@ -79,21 +206,8 @@ export function createGame(): GameState {
       animationTime: 0,
       landingTime: 0,
     },
-    items: [
-      { x: 302, y: 230, kind: "star", collected: false },
-      { x: 580, y: 145, kind: "star", collected: false },
-      { x: 1270, y: 187, kind: "star", collected: false },
-      { x: 160, y: 280, kind: "carrot", collected: false },
-      { x: 410, y: 189, kind: "carrot", collected: false },
-      { x: 660, y: 280, kind: "carrot", collected: false },
-      { x: 1060, y: 280, kind: "carrot", collected: false },
-      { x: 1160, y: 230, kind: "carrot", collected: false },
-      { x: 525, y: 145, kind: "key", collected: false },
-    ],
-    enemies: [
-      { x: 390, y: 282, w: 22, h: 18, vx: 38, minX: 365, maxX: 455, alive: true },
-      { x: 1120, y: 282, w: 22, h: 18, vx: -42, minX: 1080, maxX: 1205, alive: true },
-    ],
+    items: level.items.map((item) => ({ ...item, collected: false })),
+    enemies: level.enemies.map((enemy) => ({ ...enemy, alive: true })),
     health: 3,
     invulnerable: 0,
     bridge: false,
@@ -107,7 +221,7 @@ export function createGame(): GameState {
     stars: 0,
     carrots: 0,
     key: false,
-    message: "A little hop is all it takes. Follow the forest path!",
+    message: level.intro,
     messageUntil: 5,
     particles: [],
   };
@@ -133,7 +247,7 @@ function updateAnimation(g: GameState, dt: number) {
 
 function respawn(g: GameState) {
   const b = g.bunny;
-  const point = g.checkpoint ? CHECKPOINT : START;
+  const point = g.checkpoint ? g.level.checkpoint : g.level.start;
   b.x = point.x;
   b.y = point.y;
   b.vx = 0;
@@ -170,6 +284,7 @@ export function step(g: GameState, input: Input, dt: number): string[] {
   }
   const sounds: string[] = [];
   const b = g.bunny;
+  const L = g.level;
   const tell = (message: string) => {
     g.message = message;
     g.messageUntil = g.time + 4;
@@ -186,7 +301,7 @@ export function step(g: GameState, input: Input, dt: number): string[] {
   b.vx = direction * 135;
   if (direction) b.facing = Math.sign(direction);
   if (g.jumpBuffer > 0 && g.coyoteTime > 0) {
-    b.vy = -310;
+    b.vy = -JUMP_SPEED;
     b.grounded = false;
     b.landingTime = 0;
     g.jumpBuffer = 0;
@@ -194,9 +309,9 @@ export function step(g: GameState, input: Input, dt: number): string[] {
     sounds.push("jump");
   }
 
-  const solids = g.bridge ? [...PLATFORMS, BRIDGE] : PLATFORMS;
+  const solids = g.bridge ? [...L.platforms, L.bridge] : L.platforms;
   const oldX = b.x;
-  b.x = Math.max(0, Math.min(WORLD_W - b.w, b.x + b.vx * dt));
+  b.x = Math.max(0, Math.min(L.worldW - b.w, b.x + b.vx * dt));
   for (const p of solids) {
     if (!overlaps(b, p)) continue;
     if (b.vx > 0 && oldX + b.w <= p.x + 1) {
@@ -228,6 +343,24 @@ export function step(g: GameState, input: Input, dt: number): string[] {
       b.y = p.y + p.h;
       b.vy = 0;
     }
+  }
+
+  for (const spring of L.springs) {
+    const touching =
+      impactSpeed >= 0 &&
+      oldBottom <= spring.y + spring.h + 1 &&
+      fallingBottom >= spring.y &&
+      b.x < spring.x + spring.w &&
+      b.x + b.w > spring.x;
+    if (!touching) continue;
+    b.y = spring.y - b.h;
+    b.vy = -SPRING_SPEED;
+    b.grounded = false;
+    b.landingTime = 0;
+    g.coyoteTime = 0;
+    g.jumpBuffer = 0;
+    sounds.push("spring");
+    break;
   }
 
   if (b.y > 390) {
@@ -292,7 +425,7 @@ export function step(g: GameState, input: Input, dt: number): string[] {
     }
   }
 
-  if (!g.checkpoint && b.grounded && b.x >= CHECKPOINT.triggerX) {
+  if (!g.checkpoint && b.grounded && b.x >= L.checkpoint.triggerX) {
     g.checkpoint = true;
     tell("Waypoint found! A tumble will bring you back here.");
     sounds.push("checkpoint");
@@ -306,7 +439,7 @@ export function step(g: GameState, input: Input, dt: number): string[] {
       if (item.kind === "carrot") g.carrots++;
       if (item.kind === "key") {
         g.key = true;
-        tell("You found the woodland key! Now find the pink switch.");
+        tell("You found the key! Now find the pink switch.");
       }
       for (let n = 0; n < 7; n++) {
         g.particles.push({
@@ -319,12 +452,12 @@ export function step(g: GameState, input: Input, dt: number): string[] {
     }
   }
 
-  if (!g.bridge && b.grounded && overlaps(b, { ...SWITCH, y: SWITCH.y - 4, h: 10 })) {
+  if (!g.bridge && b.grounded && overlaps(b, { ...L.switch, y: L.switch.y - 4, h: 10 })) {
     g.bridge = true;
     sounds.push("switch");
     tell("The bridge is awake! Your way through is open.");
   }
-  if (overlaps(b, EXIT)) {
+  if (overlaps(b, L.exit)) {
     if (g.key && g.bridge) {
       g.won = true;
       sounds.push("win");
@@ -332,12 +465,12 @@ export function step(g: GameState, input: Input, dt: number): string[] {
       tell(
         g.key
           ? "Wake up the bridge with the pink switch first."
-          : "This door needs the woodland key. Look up in the treetops!",
+          : L.keyHint,
       );
     }
   }
 
-  g.camera = Math.max(0, Math.min(WORLD_W - VIEW_W, b.x - VIEW_W * 0.35));
+  g.camera = Math.max(0, Math.min(L.worldW - VIEW_W, b.x - VIEW_W * 0.35));
   for (const p of g.particles) {
     p.life -= dt;
     p.y -= 25 * dt;
