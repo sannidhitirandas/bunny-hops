@@ -462,11 +462,7 @@ export function step(g: GameState, input: Input, dt: number): string[] {
       g.won = true;
       sounds.push("win");
     } else {
-      tell(
-        g.key
-          ? "Wake up the bridge with the pink switch first."
-          : L.keyHint,
-      );
+      tell(g.key ? "Wake up the bridge with the pink switch first." : L.keyHint);
     }
   }
 

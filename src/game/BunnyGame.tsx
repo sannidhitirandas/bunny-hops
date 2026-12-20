@@ -12,6 +12,7 @@ import {
   KeyRound,
   Leaf,
   Maximize,
+  Moon,
   Minimize,
   Pause,
   Play,
@@ -22,9 +23,19 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { createGame, FIXED_STEP, step, VIEW_H, VIEW_W, type Input } from "./engine";
+import {
+  createGame,
+  FIXED_STEP,
+  LEVELS,
+  levelAt,
+  step,
+  VIEW_H,
+  VIEW_W,
+  type Input,
+} from "./engine";
 import { render } from "./art";
 import {
+  bestScoreKey,
   EMPTY_BEST,
   formatTime,
   getBrowserStorage,
@@ -100,14 +111,16 @@ export function BunnyGame() {
   const muteRef = useRef(false);
   const audioRef = useRef<AudioContext | null>(null);
   const ambienceRef = useRef<GainNode | null>(null);
-  const bestRef = useRef<BestScores>({ ...EMPTY_BEST });
+  const levelRef = useRef(0);
+  const bestRef = useRef<BestScores[]>(LEVELS.map(() => ({ ...EMPTY_BEST })));
   const zoomRef = useRef({ scale: 1, x: 0, y: 0 });
   const [screen, setScreen] = useState<Screen>("title");
   const [tutorial, setTutorial] = useState(false);
   const [muted, setMuted] = useState(false);
   const [ready, setReady] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [best, setBest] = useState<BestScores>({ ...EMPTY_BEST });
+  const [levelIndex, setLevelIndex] = useState(0);
+  const [bests, setBests] = useState<BestScores[]>(() => LEVELS.map(() => ({ ...EMPTY_BEST })));
   const [hud, setHud] = useState(emptyHud);
 
   const setAmbience = useCallback((level: number) => {
@@ -143,6 +156,7 @@ export function BunnyGame() {
         win: [523, 659, 784, 1047, 784, 1047],
         fall: [300, 240],
         stomp: [260, 520, 780],
+        spring: [300, 600, 900],
         hurt: [190, 150],
       };
       (notes[kind] ?? [440]).forEach((frequency, i) => {
@@ -217,9 +231,11 @@ export function BunnyGame() {
     if (canvasRef.current) canvasRef.current.style.transform = "";
   }, []);
 
-  const start = (showTutorial: boolean) => {
+  const start = (showTutorial: boolean, index = levelRef.current) => {
     unlockAudio();
-    gameRef.current = createGame();
+    levelRef.current = index;
+    setLevelIndex(index);
+    gameRef.current = createGame(levelAt(index));
     fitView();
     setHud({ ...emptyHud });
     tutorialRef.current = showTutorial;
@@ -242,9 +258,9 @@ export function BunnyGame() {
   };
 
   useEffect(() => {
-    const saved = readBest(getBrowserStorage());
+    const saved = LEVELS.map((level) => readBest(getBrowserStorage(), bestScoreKey(level.id)));
     bestRef.current = saved;
-    setBest(saved);
+    setBests(saved);
     setReady(true);
 
     const canvas = canvasRef.current;
@@ -265,14 +281,15 @@ export function BunnyGame() {
           for (const event of step(game, inputRef.current, FIXED_STEP)) sound(event);
           accumulator -= FIXED_STEP;
           if (game.won) {
-            const nextBest = updateBest(bestRef.current, {
+            const played = levelRef.current;
+            const nextBest = updateBest(bestRef.current[played] ?? EMPTY_BEST, {
               time: game.time,
               stars: game.stars,
               carrots: game.carrots,
             });
-            bestRef.current = nextBest;
-            setBest(nextBest);
-            writeBest(getBrowserStorage(), nextBest);
+            bestRef.current = bestRef.current.map((b, i) => (i === played ? nextBest : b));
+            setBests(bestRef.current);
+            writeBest(getBrowserStorage(), nextBest, bestScoreKey(game.level.id));
             changeScreen("complete");
             accumulator = 0;
             break;
@@ -296,6 +313,7 @@ export function BunnyGame() {
           message: game.time < game.messageUntil ? game.message : "",
           time: game.time,
         });
+        canvas.setAttribute("data-level", String(game.level.id));
         canvas.setAttribute("data-player-x", game.bunny.x.toFixed(1));
         canvas.setAttribute("data-player-y", game.bunny.y.toFixed(1));
         canvas.setAttribute("data-grounded", String(game.bunny.grounded));
@@ -457,6 +475,12 @@ export function BunnyGame() {
   };
 
   const inGame = screen !== "title";
+  const level = levelAt(levelIndex);
+  const levelNumber = String(level.id).padStart(2, "0");
+  const nextLevel = LEVELS[levelIndex + 1];
+  const best = bests[0] ?? EMPTY_BEST;
+  const levelBest = bests[levelIndex] ?? EMPTY_BEST;
+  const secondLevel = LEVELS[1];
   const hasBest = best.time !== null || best.stars > 0 || best.carrots > 0;
 
   return (
@@ -486,8 +510,8 @@ export function BunnyGame() {
               <span className="flower-symbol">✿</span>
               {inGame ? (
                 <>
-                  <span>01</span>
-                  <span className="toolbar-divider" /> Whispering Woods
+                  <span>{levelNumber}</span>
+                  <span className="toolbar-divider" /> {level.name}
                 </>
               ) : (
                 <>A LITTLE PLACE TO PLAY</>
@@ -561,10 +585,15 @@ export function BunnyGame() {
                 <button
                   className="pixel-button play-button"
                   disabled={!ready}
-                  onClick={() => start(true)}
+                  onClick={() => start(true, 0)}
                 >
                   <Play size={18} fill="currentColor" /> Let's play <ChevronRight size={18} />
                 </button>
+                {best.time !== null && secondLevel && (
+                  <button className="level-button" onClick={() => start(true, 1)}>
+                    <Moon size={13} /> Level 2 · {secondLevel.name} <ChevronRight size={13} />
+                  </button>
+                )}
                 {hasBest ? (
                   <div className="title-best" aria-label="Your best adventure">
                     <Trophy size={13} />
@@ -644,25 +673,52 @@ export function BunnyGame() {
                 >
                   <span className="panel-eyebrow">WELCOME, LITTLE EXPLORER</span>
                   <BunnyMark large />
-                  <h2 id="tutorial-title">A hop away from home</h2>
-                  <p>
-                    The woodland gate is locked.
-                    <br />A little curiosity will lead you through.
-                  </p>
-                  <div className="tutorial-steps">
-                    <span>
-                      <KeyRound /> Find the key in the treetops
-                    </span>
-                    <span>
-                      <Leaf /> Step on the pink bridge switch
-                    </span>
-                    <span>
-                      <Heart /> Follow the path to the woodland gate
-                    </span>
-                    <span>
-                      <ArrowUp /> Stomp critters from above to bounce; avoid their sides!
-                    </span>
-                  </div>
+                  {level.id === 2 ? (
+                    <>
+                      <h2 id="tutorial-title">Moonflower Meadow</h2>
+                      <p>
+                        Night has fallen and the way home is across the water.
+                        <br />
+                        The meadow has a few new tricks.
+                      </p>
+                      <div className="tutorial-steps">
+                        <span>
+                          <ArrowUp /> Hop onto a pink bouncy cap to fly sky-high
+                        </span>
+                        <span>
+                          <KeyRound /> The moon key floats high above the bridge
+                        </span>
+                        <span>
+                          <Leaf /> Step on the pink bridge switch
+                        </span>
+                        <span>
+                          <Heart /> Mind the gap, and three critters this time!
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <h2 id="tutorial-title">A hop away from home</h2>
+                      <p>
+                        The woodland gate is locked.
+                        <br />A little curiosity will lead you through.
+                      </p>
+                      <div className="tutorial-steps">
+                        <span>
+                          <KeyRound /> Find the key in the treetops
+                        </span>
+                        <span>
+                          <Leaf /> Step on the pink bridge switch
+                        </span>
+                        <span>
+                          <Heart /> Follow the path to the woodland gate
+                        </span>
+                        <span>
+                          <ArrowUp /> Stomp critters from above to bounce; avoid their sides!
+                        </span>
+                      </div>
+                    </>
+                  )}
                   <button className="pixel-button" onClick={closeTutorial}>
                     Off we hop! <ArrowRight size={17} />
                   </button>
@@ -713,13 +769,15 @@ export function BunnyGame() {
                   aria-modal="true"
                   aria-labelledby="complete-title"
                 >
-                  <span className="panel-eyebrow">WHISPERING WOODS · COMPLETE</span>
+                  <span className="panel-eyebrow">{level.name.toUpperCase()} · COMPLETE</span>
                   <div className="victory-bunny">
                     <span>✦</span>
                     <BunnyMark large />
                     <span>✦</span>
                   </div>
-                  <h2 id="complete-title">Home, sweet burrow!</h2>
+                  <h2 id="complete-title">
+                    {level.id === 2 ? "Home under the moon!" : "Home, sweet burrow!"}
+                  </h2>
                   <p>
                     A brave little hop. A lovely little adventure.
                     <br />
@@ -739,11 +797,17 @@ export function BunnyGame() {
                     </span>
                   </div>
                   <div className="personal-best">
-                    <Trophy size={13} /> Personal best: {formatTime(best.time)}
+                    <Trophy size={13} /> Personal best: {formatTime(levelBest.time)}
                   </div>
-                  <button className="pixel-button" onClick={() => changeScreen("soon")}>
-                    What's next? <ArrowRight size={17} />
-                  </button>
+                  {nextLevel ? (
+                    <button className="pixel-button" onClick={() => start(true, levelIndex + 1)}>
+                      Next: {nextLevel.name} <ArrowRight size={17} />
+                    </button>
+                  ) : (
+                    <button className="pixel-button" onClick={() => changeScreen("soon")}>
+                      What's next? <ArrowRight size={17} />
+                    </button>
+                  )}
                   <button className="text-button" onClick={() => start(false)}>
                     <RotateCcw size={14} /> Play this level again
                   </button>
@@ -763,11 +827,11 @@ export function BunnyGame() {
                   <span className="pause-flower">✧</span>
                   <h2 id="soon-title">A world still growing</h2>
                   <p>
-                    Moonflower Meadow is coming soon.
+                    You've hopped through every level so far.
                     <br />
                     There are more little wonders on the way.
                   </p>
-                  <button className="pixel-button" onClick={() => start(false)}>
+                  <button className="pixel-button" onClick={() => start(false, 0)}>
                     Back to the woods <ArrowRight size={16} />
                   </button>
                   <button className="text-button" onClick={() => changeScreen("title")}>
@@ -791,7 +855,7 @@ export function BunnyGame() {
                 : "No timers. No worries. Just one more hop."}
             </span>
             <span className="chapter-note">
-              {inGame ? "LEVEL 01 OF A GROWING WORLD" : "CHAPTER 01 · WHISPERING WOODS"}
+              {inGame ? `LEVEL ${levelNumber} OF A GROWING WORLD` : "CHAPTER 01 · WHISPERING WOODS"}
             </span>
           </div>
         </section>

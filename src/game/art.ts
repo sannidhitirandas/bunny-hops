@@ -1,18 +1,14 @@
 import {
-  BRIDGE,
-  CHECKPOINT,
-  EXIT,
-  PLATFORMS,
-  SWITCH,
   VIEW_H,
   VIEW_W,
   type BunnyAnimation,
   type Enemy,
   type GameState,
+  type Rect,
 } from "./engine";
 
 // Original artwork drawn on an integer pixel grid. No external images or antialiased shapes.
-const C = {
+const DAY = {
   sky: "#dceee6",
   mist: "#eaf2dd",
   cloud: "#fff9e9",
@@ -45,6 +41,28 @@ const C = {
   plum: "#9a78c2",
   sprout: "#3f9a56",
 };
+
+// Night meadow: the scenery turns deep blue while gameplay objects keep their bright colours.
+const NIGHT: typeof DAY = {
+  ...DAY,
+  sky: "#2a3158",
+  mist: "#39446f",
+  cloud: "#5a6594",
+  far: "#3a4675",
+  leaf: "#3f5a7c",
+  green: "#3d6a72",
+  shade: "#2e5361",
+  dark: "#1d2f40",
+  grass: "#5c9a7e",
+  light: "#a4d6a6",
+  dirt: "#8b7b91",
+  soil: "#6e6079",
+  bark: "#6a5f7c",
+  wood: "#917e9a",
+  water: "#4d73a6",
+};
+
+let C = DAY;
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -256,8 +274,8 @@ function door(c: Ctx, x: number, y: number, open: boolean) {
   flower(c, x + 43, y + 52, true);
 }
 
-function checkpoint(c: Ctx, active: boolean, t: number) {
-  const x = CHECKPOINT.x + 5;
+function checkpoint(c: Ctx, at: number, active: boolean, t: number) {
+  const x = at + 5;
   block(c, x, 259, 3, 41, C.bark);
   block(c, x + 3, 260, 18, 11, active ? C.pink : C.cream);
   block(c, x + 3, 271, 12, 3, active ? C.rose : C.soil);
@@ -281,7 +299,7 @@ function water(c: Ctx, x: number, y: number, w: number, h: number, t: number) {
 function shadow(c: Ctx, g: GameState) {
   const b = g.bunny;
   let floor = Number.POSITIVE_INFINITY;
-  const solids = g.bridge ? [...PLATFORMS, BRIDGE] : PLATFORMS;
+  const solids = g.bridge ? [...g.level.platforms, g.level.bridge] : g.level.platforms;
   for (const p of solids) {
     if (b.x + b.w / 2 >= p.x && b.x + b.w / 2 <= p.x + p.w && p.y >= b.y + b.h - 1)
       floor = Math.min(floor, p.y);
@@ -315,12 +333,53 @@ function critter(c: Ctx, enemy: Enemy, t: number, lavender: boolean) {
   c.restore();
 }
 
+// A bouncy mushroom cap: wide, bright and outlined so it reads as something to jump on.
+function spring(c: Ctx, r: Rect, t: number) {
+  const squash = Math.floor(t * 2) % 2;
+  outlined(c, r.x, r.y, [
+    [8, 2, 8, 6, C.cream],
+    [0, -4 + squash, 24, 6 - squash, C.berry],
+    [4, -8 + squash, 16, 4, C.berry],
+    [5, -6 + squash, 4, 2, C.white],
+    [15, -3 + squash, 3, 2, C.white],
+  ]);
+}
+
+function nightSky(c: Ctx, t: number) {
+  for (let i = 0; i < 28; i++) {
+    if (Math.floor(t * 1.5 + i * 0.7) % 5 === 0) continue;
+    block(
+      c,
+      (i * 97) % VIEW_W,
+      8 + ((i * 53) % 150),
+      i % 4 === 0 ? 2 : 1,
+      i % 4 === 0 ? 2 : 1,
+      C.cream,
+    );
+  }
+  block(c, 520, 34, 34, 22, C.cream);
+  block(c, 526, 28, 22, 34, C.cream);
+  block(c, 524, 31, 26, 28, C.cream);
+  block(c, 532, 38, 6, 5, C.yellow);
+  block(c, 541, 48, 4, 4, C.yellow);
+}
+
+const SCENERY: Record<number, { trees: number[]; pines: number[] }> = {
+  1: { trees: [24, 193, 636, 1030, 1470], pines: [112, 455, 1120, 1350] },
+  2: { trees: [70, 560, 905, 1330, 1760], pines: [235, 760, 1445, 1950] },
+};
+
 export function render(c: Ctx, g: GameState, title = false) {
+  const L = g.level;
+  // The title screen always shows the daytime woods, whichever level was last played.
+  C = !title && L.theme === "night" ? NIGHT : DAY;
+  const night = C === NIGHT;
   c.imageSmoothingEnabled = false;
   block(c, 0, 0, VIEW_W, VIEW_H, C.sky);
   const cam = title ? 0 : g.camera;
   const t = g.time;
 
+  if (night) nightSky(c, t);
   for (let i = 0; i < 7; i++)
     cloud(
       c,
@@ -336,8 +395,9 @@ export function render(c: Ctx, g: GameState, title = false) {
 
   c.save();
   c.translate(-Math.round(cam), 0);
-  for (const x of [24, 193, 636, 1030, 1470]) tree(c, x, 300, 1.6);
-  for (const x of [112, 455, 1120, 1350]) pine(c, x, 300, 1.25, C.green);
+  const scenery = (title ? SCENERY[1] : SCENERY[L.id]) ?? { trees: [], pines: [] };
+  for (const x of scenery.trees) tree(c, x, 300, 1.6);
+  for (const x of scenery.pines) pine(c, x, 300, 1.25, C.green);
   haze(c, Math.round(cam), 0, VIEW_W, 300, 0.3);
 
   if (title) {
@@ -354,40 +414,40 @@ export function render(c: Ctx, g: GameState, title = false) {
     itemArt(c, 530, 250 + Math.sin(t) * 3, "star", (Math.sin(t * 3) + 1) / 2);
     block(c, 475, 284, 6, 3, C.pink);
   } else {
-    water(c, 810, 326, 200, 34, t);
-    for (const p of PLATFORMS) ground(c, p.x, p.y, p.w, p.h, p.h < 30);
-    for (let i = 0; i < 50; i++) {
+    for (const w of L.water) water(c, w.x, w.y, w.w, w.h, t);
+    for (const p of L.platforms) ground(c, p.x, p.y, p.w, p.h, p.h < 30);
+    const clear = [...L.water, ...L.springs, L.switch];
+    for (let i = 0; i < Math.floor(L.worldW / 31); i++) {
       const x = i * 31 + 12;
-      if (x > 805 && x < 1015) continue;
+      if (clear.some((r) => x > r.x - 12 && x < r.x + r.w + 12)) continue;
       const sway = Math.round(Math.sin(t * 1.5 + i * 0.7) * 0.7);
       if (i % 5 === 0) mushroom(c, x, 300, 1 + (i % 2) * 0.3);
       else if (i % 7 === 0) bush(c, x, 300, 0.8);
       else if (i % 2 === 0) flower(c, x, 300, i % 3 === 0, sway);
     }
 
+    const B = L.bridge;
     if (g.bridge) {
-      block(c, BRIDGE.x, BRIDGE.y, BRIDGE.w, 9, C.wood);
-      for (let i = 0; i < 20; i++) block(c, BRIDGE.x + i * 10, BRIDGE.y, 2, 9, C.soil);
-      for (const x of [811, 860, 910, 960, 1006]) block(c, x, 282, 3, 24, C.bark);
-      block(c, 810, 284, 200, 2, C.wood);
+      block(c, B.x, B.y, B.w, 9, C.wood);
+      for (let i = 0; i < Math.floor(B.w / 10); i++) block(c, B.x + i * 10, B.y, 2, 9, C.soil);
+      for (let k = 0; k < 5; k++)
+        block(c, B.x + 1 + Math.round((k * (B.w - 5)) / 4), 282, 3, 24, C.bark);
+      block(c, B.x, 284, B.w, 2, C.wood);
     } else {
-      for (const x of [810, 1007]) block(c, x, 282, 3, 24, C.bark);
-      c.fillStyle = C.shade;
+      for (const x of [B.x, B.x + B.w - 3]) block(c, x, 282, 3, 24, C.bark);
+      c.fillStyle = night ? C.cream : C.shade;
       c.font = "8px monospace";
       c.textAlign = "center";
-      c.fillText("a sleepy bridge...", 910, 340);
+      c.fillText("a sleepy bridge...", B.x + B.w / 2, 340);
     }
-    block(c, SWITCH.x - 2, 296, 36, 4, C.soil);
-    block(c, SWITCH.x, g.bridge ? 297 : 292, 32, g.bridge ? 3 : 6, g.bridge ? C.light : C.pink);
-    block(c, SWITCH.x + 12, 273, 8, 8, g.bridge ? C.light : C.pink);
-    checkpoint(c, g.checkpoint, t);
-    door(c, EXIT.x, EXIT.y, g.key && g.bridge);
+    const S = L.switch;
+    block(c, S.x - 2, 296, 36, 4, C.soil);
+    block(c, S.x, g.bridge ? 297 : 292, 32, g.bridge ? 3 : 6, g.bridge ? C.light : C.pink);
+    block(c, S.x + 12, 273, 8, 8, g.bridge ? C.light : C.pink);
+    checkpoint(c, L.checkpoint.x, g.checkpoint, t);
+    door(c, L.exit.x, L.exit.y, g.key && g.bridge);
 
-    for (const [x, label] of [
-      [190, "UP ↑"],
-      [705, "STEP ON"],
-      [1355, "HOME →"],
-    ] as const) {
+    for (const { x, label } of L.signs) {
       block(c, x, 280, 3, 20, C.bark);
       block(c, x - 17, 266, 39, 16, C.wood);
       c.fillStyle = C.dark;
@@ -395,13 +455,14 @@ export function render(c: Ctx, g: GameState, title = false) {
       c.textAlign = "center";
       c.fillText(label, x + 2, 277);
     }
+    for (const s of L.springs) spring(c, s, t);
 
     for (const i of g.items)
       if (!i.collected)
         itemArt(c, i.x, i.y + Math.sin(t * 3 + i.x) * 2, i.kind, (Math.sin(t * 4 + i.x) + 1) / 2);
     for (const [index, enemy] of g.enemies.entries()) {
       if (!enemy.alive) continue;
-      critter(c, enemy, t, index === 1);
+      critter(c, enemy, t, index % 2 === 1);
     }
     for (const p of g.particles)
       block(
@@ -434,8 +495,8 @@ export function render(c: Ctx, g: GameState, title = false) {
     block(c, x, y, 3, 2, i % 2 ? C.cream : C.pink);
   }
   if (!title) {
-    for (let i = 0; i < 6; i++) {
-      const x = (i * 107 + 80 - cam * 0.7 + Math.sin(t * 0.8 + i) * 8 + 640) % 640;
+    for (let i = 0; i < (night ? 12 : 6); i++) {
+      const x = (i * 107 + 80 - cam * 0.7 + Math.sin(t * 0.8 + i) * 8 + 6400) % 640;
       const y = 172 + (i % 3) * 29 + Math.sin(t * 1.3 + i) * 4;
       if (Math.floor(t * 2 + i) % 3 !== 0) block(c, x, y, 2, 2, C.yellow);
     }
