@@ -15,13 +15,15 @@ export type Enemy = {
   maxX: number;
   alive: boolean;
 };
+/** A platform that drifts side to side and carries the bunny standing on it. */
+export type Mover = Rect & { vx: number; minX: number; maxX: number };
 export type Input = { left: boolean; right: boolean; jump: boolean };
 export type BunnyAnimation = "idle" | "walk" | "jump" | "fall" | "land";
 
 export type Level = {
   id: number;
   name: string;
-  theme: "day" | "night";
+  theme: "day" | "night" | "dawn";
   worldW: number;
   start: { x: number; y: number };
   checkpoint: { x: number; y: number; triggerX: number };
@@ -31,6 +33,7 @@ export type Level = {
   exit: Rect;
   /** Bouncy caps that launch the bunny higher than a normal hop. */
   springs: Rect[];
+  movers: Mover[];
   /** Pools drawn in the gaps; falling into a gap sends the bunny back. */
   water: Rect[];
   signs: { x: number; label: string }[];
@@ -45,6 +48,7 @@ export const SPRING_SPEED = 480;
 
 export type GameState = {
   level: Level;
+  movers: Mover[];
   bunny: Rect & {
     vx: number;
     vy: number;
@@ -102,6 +106,7 @@ export const LEVEL_1: Level = {
   switch: SWITCH,
   exit: EXIT,
   springs: [],
+  movers: [],
   water: [{ x: 810, y: 326, w: 200, h: 34 }],
   signs: [
     { x: 190, label: "UP ↑" },
@@ -149,12 +154,13 @@ export const LEVEL_2: Level = {
     { x: 1630, y: 208, w: 100, h: 16 },
   ],
   bridge: { x: 1180, y: 300, w: 220, h: 12 },
-  switch: { x: 1130, y: 294, w: 32, h: 6 },
+  switch: { x: 1140, y: 294, w: 32, h: 6 },
   exit: { x: 1880, y: 248, w: 34, h: 52 },
   springs: [
     { x: 410, y: 292, w: 24, h: 8 },
     { x: 1000, y: 292, w: 24, h: 8 },
   ],
+  movers: [],
   water: [
     { x: 620, y: 326, w: 70, h: 34 },
     { x: 1180, y: 326, w: 220, h: 34 },
@@ -184,7 +190,63 @@ export const LEVEL_2: Level = {
   keyHint: "This door needs the moon key. Bounce up high above the bridge!",
 };
 
-export const LEVELS: readonly Level[] = [LEVEL_1, LEVEL_2];
+// Level 3: a dawn river crossed on a drifting raft, with the key on ledges above the water.
+export const LEVEL_3: Level = {
+  id: 3,
+  name: "Sunrise Crossing",
+  theme: "dawn",
+  worldW: 2300,
+  start: { x: 50, y: 274 },
+  checkpoint: { x: 826, y: 274, triggerX: 805 },
+  platforms: [
+    { x: 0, y: 300, w: 500, h: 60 },
+    { x: 800, y: 300, w: 450, h: 60 },
+    { x: 1500, y: 300, w: 400, h: 60 },
+    { x: 1970, y: 300, w: 330, h: 60 },
+    { x: 180, y: 254, w: 90, h: 16 },
+    { x: 300, y: 210, w: 90, h: 16 },
+    { x: 690, y: 256, w: 60, h: 16 },
+    { x: 580, y: 212, w: 80, h: 16 },
+    { x: 1660, y: 176, w: 100, h: 16 },
+  ],
+  bridge: { x: 1250, y: 300, w: 250, h: 12 },
+  switch: { x: 1205, y: 294, w: 32, h: 6 },
+  exit: { x: 2180, y: 248, w: 34, h: 52 },
+  springs: [{ x: 1600, y: 292, w: 24, h: 8 }],
+  // The raft sits flush with both banks at y=300 so the bunny can simply walk aboard.
+  movers: [{ x: 500, y: 300, w: 80, h: 12, vx: 55, minX: 500, maxX: 800 }],
+  water: [
+    { x: 500, y: 326, w: 300, h: 34 },
+    { x: 1250, y: 326, w: 250, h: 34 },
+    { x: 1900, y: 326, w: 70, h: 34 },
+  ],
+  signs: [
+    { x: 455, label: "RIDE →" },
+    { x: 1175, label: "STEP ON" },
+    { x: 2140, label: "HOME →" },
+  ],
+  items: [
+    { x: 345, y: 187, kind: "star" },
+    { x: 535, y: 256, kind: "star" },
+    { x: 1710, y: 153, kind: "star" },
+    { x: 120, y: 280, kind: "carrot" },
+    { x: 225, y: 232, kind: "carrot" },
+    { x: 720, y: 234, kind: "carrot" },
+    { x: 950, y: 280, kind: "carrot" },
+    { x: 2040, y: 280, kind: "carrot" },
+    { x: 620, y: 190, kind: "key" },
+  ],
+  enemies: [
+    { x: 340, y: 282, w: 22, h: 18, vx: 44, minX: 330, maxX: 470 },
+    { x: 900, y: 282, w: 22, h: 18, vx: -48, minX: 860, maxX: 1010 },
+    { x: 1790, y: 282, w: 22, h: 18, vx: 52, minX: 1780, maxX: 1890 },
+    { x: 2000, y: 282, w: 22, h: 18, vx: -56, minX: 1990, maxX: 2150 },
+  ],
+  intro: "A sleepy raft drifts across the river. Wait for it, then hop aboard!",
+  keyHint: "This door needs the sun key. Look on the ledges above the river!",
+};
+
+export const LEVELS: readonly Level[] = [LEVEL_1, LEVEL_2, LEVEL_3];
 
 export function levelAt(index: number): Level {
   return LEVELS[index] ?? LEVEL_1;
@@ -193,6 +255,7 @@ export function levelAt(index: number): Level {
 export function createGame(level: Level = LEVEL_1): GameState {
   return {
     level,
+    movers: level.movers.map((mover) => ({ ...mover })),
     bunny: {
       x: level.start.x,
       y: level.start.y,
@@ -290,6 +353,24 @@ export function step(g: GameState, input: Input, dt: number): string[] {
     g.messageUntil = g.time + 4;
   };
 
+  for (const mover of g.movers) {
+    const before = mover.x;
+    mover.x += mover.vx * dt;
+    if (mover.x <= mover.minX) {
+      mover.x = mover.minX;
+      mover.vx = Math.abs(mover.vx);
+    } else if (mover.x + mover.w >= mover.maxX) {
+      mover.x = mover.maxX - mover.w;
+      mover.vx = -Math.abs(mover.vx);
+    }
+    const riding =
+      b.grounded &&
+      Math.abs(b.y + b.h - mover.y) < 0.01 &&
+      b.x + b.w > before &&
+      b.x < before + mover.w;
+    if (riding) b.x += mover.x - before;
+  }
+
   b.landingTime = Math.max(0, b.landingTime - dt);
   if (b.grounded) g.coyoteTime = 0.1;
   else g.coyoteTime = Math.max(0, g.coyoteTime - dt);
@@ -309,7 +390,7 @@ export function step(g: GameState, input: Input, dt: number): string[] {
     sounds.push("jump");
   }
 
-  const solids = g.bridge ? [...L.platforms, L.bridge] : L.platforms;
+  const solids = [...L.platforms, ...g.movers, ...(g.bridge ? [L.bridge] : [])];
   const oldX = b.x;
   b.x = Math.max(0, Math.min(L.worldW - b.w, b.x + b.vx * dt));
   for (const p of solids) {

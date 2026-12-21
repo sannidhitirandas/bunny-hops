@@ -107,7 +107,9 @@ describe("Level 2: Moonflower Meadow", () => {
     hold(g, right, (s) => s.key);
     expect(g.bridge).toBe(false);
     // Back down to the switch, then over the woken bridge to the gate.
-    hold(g, left, (s) => s.bridge);
+    hold(g, left, (s) => s.bunny.grounded && s.bunny.y === 176 - 26);
+    hold(g, right, (s) => !s.bunny.grounded);
+    hold(g, idle, (s) => s.bridge);
     hold(g, right, (s) => s.won, 20);
     expect(g.bunny.x).toBeGreaterThanOrEqual(LEVEL_2.exit.x - g.bunny.w);
   });

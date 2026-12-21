@@ -62,6 +62,24 @@ const NIGHT: typeof DAY = {
   water: "#4d73a6",
 };
 
+// Dawn river: peach sky and autumn trees.
+const DAWN: typeof DAY = {
+  ...DAY,
+  sky: "#ffe2cc",
+  mist: "#ffeedd",
+  cloud: "#fff8ef",
+  far: "#f3c6b2",
+  leaf: "#e3a58a",
+  green: "#c98562",
+  shade: "#a5674e",
+  dark: "#5c3f37",
+  grass: "#96b171",
+  light: "#cfdb92",
+  water: "#8fcbd3",
+};
+
+const THEMES = { day: DAY, night: NIGHT, dawn: DAWN };
+
 let C = DAY;
 
 type Ctx = CanvasRenderingContext2D;
@@ -299,7 +317,7 @@ function water(c: Ctx, x: number, y: number, w: number, h: number, t: number) {
 function shadow(c: Ctx, g: GameState) {
   const b = g.bunny;
   let floor = Number.POSITIVE_INFINITY;
-  const solids = g.bridge ? [...g.level.platforms, g.level.bridge] : g.level.platforms;
+  const solids = [...g.level.platforms, ...g.movers, ...(g.bridge ? [g.level.bridge] : [])];
   for (const p of solids) {
     if (b.x + b.w / 2 >= p.x && b.x + b.w / 2 <= p.x + p.w && p.y >= b.y + b.h - 1)
       floor = Math.min(floor, p.y);
@@ -364,15 +382,35 @@ function nightSky(c: Ctx, t: number) {
   block(c, 541, 48, 4, 4, C.yellow);
 }
 
+// A drifting log raft with rope ties, outlined so it reads as a platform.
+function raft(c: Ctx, r: Rect) {
+  const x = Math.round(r.x);
+  outlined(c, x, r.y, [
+    [0, 0, r.w, 9, C.wood],
+    [0, 0, r.w, 3, C.cream],
+  ]);
+  for (let n = 8; n < r.w; n += 16) block(c, x + n, r.y + 3, 2, 6, C.soil);
+  block(c, x + 4, r.y, 3, 9, C.rose);
+  block(c, x + r.w - 7, r.y, 3, 9, C.rose);
+}
+
+function sunrise(c: Ctx) {
+  block(c, 470, 196, 90, 70, C.yellow);
+  block(c, 482, 184, 66, 12, C.yellow);
+  block(c, 458, 210, 114, 56, C.yellow);
+  block(c, 490, 204, 50, 62, C.cream);
+}
+
 const SCENERY: Record<number, { trees: number[]; pines: number[] }> = {
   1: { trees: [24, 193, 636, 1030, 1470], pines: [112, 455, 1120, 1350] },
   2: { trees: [70, 560, 905, 1330, 1760], pines: [235, 760, 1445, 1950] },
+  3: { trees: [40, 420, 880, 1560, 2060], pines: [150, 1010, 1790, 2250] },
 };
 
 export function render(c: Ctx, g: GameState, title = false) {
   const L = g.level;
   // The title screen always shows the daytime woods, whichever level was last played.
-  C = !title && L.theme === "night" ? NIGHT : DAY;
+  C = title ? DAY : THEMES[L.theme];
   const night = C === NIGHT;
   c.imageSmoothingEnabled = false;
   block(c, 0, 0, VIEW_W, VIEW_H, C.sky);
@@ -380,6 +418,7 @@ export function render(c: Ctx, g: GameState, title = false) {
   const t = g.time;
 
   if (night) nightSky(c, t);
+  if (C === DAWN) sunrise(c);
   for (let i = 0; i < 7; i++)
     cloud(
       c,
@@ -456,6 +495,7 @@ export function render(c: Ctx, g: GameState, title = false) {
       c.fillText(label, x + 2, 277);
     }
     for (const s of L.springs) spring(c, s, t);
+    for (const m of g.movers) raft(c, m);
 
     for (const i of g.items)
       if (!i.collected)
