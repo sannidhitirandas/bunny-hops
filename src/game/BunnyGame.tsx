@@ -13,6 +13,7 @@ import {
   Leaf,
   Maximize,
   Moon,
+  Sunrise,
   Minimize,
   Pause,
   Play,
@@ -22,6 +23,7 @@ import {
   Trophy,
   Volume2,
   VolumeX,
+  type LucideIcon,
 } from "lucide-react";
 import {
   createGame,
@@ -44,6 +46,57 @@ import {
   writeBest,
   type BestScores,
 } from "./persistence";
+
+type Guide = {
+  title: string;
+  lines: [string, string];
+  steps: [LucideIcon, string][];
+  home: string;
+  icon: LucideIcon;
+};
+
+const GUIDES: Record<number, Guide> = {
+  1: {
+    title: "A hop away from home",
+    lines: ["The woodland gate is locked.", "A little curiosity will lead you through."],
+    steps: [
+      [KeyRound, "Find the key in the treetops"],
+      [Leaf, "Step on the pink bridge switch"],
+      [Heart, "Follow the path to the woodland gate"],
+      [ArrowUp, "Stomp critters from above to bounce; avoid their sides!"],
+    ],
+    home: "Home, sweet burrow!",
+    icon: Leaf,
+  },
+  2: {
+    title: "Moonflower Meadow",
+    lines: [
+      "Night has fallen and the way home is across the water.",
+      "The meadow has a few new tricks.",
+    ],
+    steps: [
+      [ArrowUp, "Touch a pink bouncy cap to fly sky-high"],
+      [KeyRound, "The moon key floats high above the bridge"],
+      [Leaf, "Step on the pink bridge switch"],
+      [Heart, "Mind the gap, and three critters this time!"],
+    ],
+    home: "Home under the moon!",
+    icon: Moon,
+  },
+  3: {
+    title: "Sunrise Crossing",
+    lines: ["A wide river lies between you and home.", "Luckily, a sleepy raft drifts across it."],
+    steps: [
+      [ArrowRight, "Wait for the raft, walk aboard and ride it across"],
+      [KeyRound, "Hop from the raft to the ledges for the sun key"],
+      [Leaf, "Step on the pink bridge switch"],
+      [Heart, "Four critters and one last gap before the gate!"],
+    ],
+    home: "Home by sunrise!",
+    icon: Sunrise,
+  },
+};
+const FIRST_GUIDE = GUIDES[1]!;
 
 type Screen = "title" | "playing" | "paused" | "complete" | "soon";
 const emptyInput = (): Input => ({ left: false, right: false, jump: false });
@@ -480,7 +533,7 @@ export function BunnyGame() {
   const nextLevel = LEVELS[levelIndex + 1];
   const best = bests[0] ?? EMPTY_BEST;
   const levelBest = bests[levelIndex] ?? EMPTY_BEST;
-  const secondLevel = LEVELS[1];
+  const guide = GUIDES[level.id] ?? FIRST_GUIDE;
   const hasBest = best.time !== null || best.stars > 0 || best.carrots > 0;
 
   return (
@@ -589,10 +642,24 @@ export function BunnyGame() {
                 >
                   <Play size={18} fill="currentColor" /> Let's play <ChevronRight size={18} />
                 </button>
-                {best.time !== null && secondLevel && (
-                  <button className="level-button" onClick={() => start(true, 1)}>
-                    <Moon size={13} /> Level 2 · {secondLevel.name} <ChevronRight size={13} />
-                  </button>
+                {best.time !== null && (
+                  <div className="level-row">
+                    {LEVELS.map((entry, index) => {
+                      // A level opens once the one before it has been finished.
+                      if (index === 0 || (bests[index - 1] ?? EMPTY_BEST).time === null)
+                        return null;
+                      const Icon = (GUIDES[entry.id] ?? FIRST_GUIDE).icon;
+                      return (
+                        <button
+                          key={entry.id}
+                          className="level-button"
+                          onClick={() => start(true, index)}
+                        >
+                          <Icon size={13} /> Level {entry.id} · {entry.name}
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
                 {hasBest ? (
                   <div className="title-best" aria-label="Your best adventure">
@@ -673,52 +740,19 @@ export function BunnyGame() {
                 >
                   <span className="panel-eyebrow">WELCOME, LITTLE EXPLORER</span>
                   <BunnyMark large />
-                  {level.id === 2 ? (
-                    <>
-                      <h2 id="tutorial-title">Moonflower Meadow</h2>
-                      <p>
-                        Night has fallen and the way home is across the water.
-                        <br />
-                        The meadow has a few new tricks.
-                      </p>
-                      <div className="tutorial-steps">
-                        <span>
-                          <ArrowUp /> Hop onto a pink bouncy cap to fly sky-high
-                        </span>
-                        <span>
-                          <KeyRound /> The moon key floats high above the bridge
-                        </span>
-                        <span>
-                          <Leaf /> Step on the pink bridge switch
-                        </span>
-                        <span>
-                          <Heart /> Mind the gap, and three critters this time!
-                        </span>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <h2 id="tutorial-title">A hop away from home</h2>
-                      <p>
-                        The woodland gate is locked.
-                        <br />A little curiosity will lead you through.
-                      </p>
-                      <div className="tutorial-steps">
-                        <span>
-                          <KeyRound /> Find the key in the treetops
-                        </span>
-                        <span>
-                          <Leaf /> Step on the pink bridge switch
-                        </span>
-                        <span>
-                          <Heart /> Follow the path to the woodland gate
-                        </span>
-                        <span>
-                          <ArrowUp /> Stomp critters from above to bounce; avoid their sides!
-                        </span>
-                      </div>
-                    </>
-                  )}
+                  <h2 id="tutorial-title">{guide.title}</h2>
+                  <p>
+                    {guide.lines[0]}
+                    <br />
+                    {guide.lines[1]}
+                  </p>
+                  <div className="tutorial-steps">
+                    {guide.steps.map(([Icon, text]) => (
+                      <span key={text}>
+                        <Icon /> {text}
+                      </span>
+                    ))}
+                  </div>
                   <button className="pixel-button" onClick={closeTutorial}>
                     Off we hop! <ArrowRight size={17} />
                   </button>
@@ -775,9 +809,7 @@ export function BunnyGame() {
                     <BunnyMark large />
                     <span>✦</span>
                   </div>
-                  <h2 id="complete-title">
-                    {level.id === 2 ? "Home under the moon!" : "Home, sweet burrow!"}
-                  </h2>
+                  <h2 id="complete-title">{guide.home}</h2>
                   <p>
                     A brave little hop. A lovely little adventure.
                     <br />

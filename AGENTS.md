@@ -33,3 +33,4 @@ use the editor.
 - Keep deterministic platform physics and puzzle state in `src/game/engine.ts`, separate from rendering, so gameplay rules remain testable.
 - Draw original scenery and sprites on the fixed 640×360 canvas in `src/game/art.ts`; integer coordinates and pixelated scaling preserve crisp artwork.
 - Keep browser input, animation lifecycle, and synthesized audio in `src/game/BunnyGame.tsx`; browser APIs run only in effects or event handlers for SSR safety.
+- Each level is a `Level` data object in `src/game/engine.ts` listed in `LEVELS`; a new level adds data, a palette in `art.ts`, and a scripted full-route test, so every level is proven completable.

@@ -43,7 +43,10 @@ function quietLevel2(): GameState {
 
 describe("Level 2: Moonflower Meadow", () => {
   it("comes after Whispering Woods and has the same treasure totals", () => {
-    expect(LEVELS.map((level) => level.name)).toEqual(["Whispering Woods", "Moonflower Meadow"]);
+    expect(LEVELS.slice(0, 2).map((level) => level.name)).toEqual([
+      "Whispering Woods",
+      "Moonflower Meadow",
+    ]);
     const g = createGame(LEVEL_2);
     expect(g.items.filter((item) => item.kind === "star")).toHaveLength(3);
     expect(g.items.filter((item) => item.kind === "carrot")).toHaveLength(5);
