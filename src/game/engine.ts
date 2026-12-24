@@ -23,7 +23,7 @@ export type BunnyAnimation = "idle" | "walk" | "jump" | "fall" | "land";
 export type Level = {
   id: number;
   name: string;
-  theme: "day" | "night" | "dawn";
+  theme: "day" | "night" | "dawn" | "snow";
   worldW: number;
   start: { x: number; y: number };
   checkpoint: { x: number; y: number; triggerX: number };
@@ -246,7 +246,69 @@ export const LEVEL_3: Level = {
   keyHint: "This door needs the sun key. Look on the ledges above the river!",
 };
 
-export const LEVELS: readonly Level[] = [LEVEL_1, LEVEL_2, LEVEL_3];
+// Level 4: a snowy hollow where two ice floes drift toward each other and the bunny swaps mid-river.
+export const LEVEL_4: Level = {
+  id: 4,
+  name: "Snowdrop Hollow",
+  theme: "snow",
+  worldW: 2600,
+  start: { x: 50, y: 274 },
+  checkpoint: { x: 1026, y: 274, triggerX: 1005 },
+  platforms: [
+    { x: 0, y: 300, w: 520, h: 60 },
+    { x: 1000, y: 300, w: 500, h: 60 },
+    { x: 1740, y: 300, w: 410, h: 60 },
+    { x: 2220, y: 300, w: 380, h: 60 },
+    { x: 160, y: 254, w: 90, h: 16 },
+    { x: 280, y: 210, w: 90, h: 16 },
+    { x: 1160, y: 176, w: 100, h: 16 },
+    { x: 1295, y: 140, w: 90, h: 16 },
+    { x: 1840, y: 252, w: 100, h: 16 },
+    { x: 1970, y: 208, w: 100, h: 16 },
+  ],
+  bridge: { x: 1500, y: 300, w: 240, h: 12 },
+  switch: { x: 1455, y: 294, w: 32, h: 6 },
+  exit: { x: 2480, y: 248, w: 34, h: 52 },
+  springs: [{ x: 1100, y: 292, w: 24, h: 8 }],
+  // The floes mirror each other: they touch in the middle of the river, then drift back to their banks.
+  movers: [
+    { x: 520, y: 300, w: 80, h: 12, vx: 50, minX: 520, maxX: 770 },
+    { x: 920, y: 300, w: 80, h: 12, vx: -50, minX: 750, maxX: 1000 },
+  ],
+  water: [
+    { x: 520, y: 326, w: 480, h: 34 },
+    { x: 1500, y: 326, w: 240, h: 34 },
+    { x: 2150, y: 326, w: 70, h: 34 },
+  ],
+  signs: [
+    { x: 475, label: "SWAP →" },
+    { x: 1065, label: "BOING ↑" },
+    { x: 1425, label: "STEP ON" },
+    { x: 2440, label: "HOME →" },
+  ],
+  items: [
+    { x: 325, y: 187, kind: "star" },
+    { x: 760, y: 256, kind: "star" },
+    { x: 1210, y: 153, kind: "star" },
+    { x: 110, y: 280, kind: "carrot" },
+    { x: 205, y: 232, kind: "carrot" },
+    { x: 640, y: 262, kind: "carrot" },
+    { x: 880, y: 262, kind: "carrot" },
+    { x: 2020, y: 185, kind: "carrot" },
+    { x: 1340, y: 118, kind: "key" },
+  ],
+  enemies: [
+    { x: 350, y: 282, w: 22, h: 18, vx: 46, minX: 330, maxX: 500 },
+    { x: 1250, y: 282, w: 22, h: 18, vx: -50, minX: 1140, maxX: 1440 },
+    { x: 1800, y: 282, w: 22, h: 18, vx: 54, minX: 1760, maxX: 1930 },
+    { x: 2050, y: 282, w: 22, h: 18, vx: -50, minX: 1960, maxX: 2140 },
+    { x: 2300, y: 282, w: 22, h: 18, vx: -58, minX: 2240, maxX: 2440 },
+  ],
+  intro: "Two ice floes drift toward each other. Swap when they meet in the middle!",
+  keyHint: "This door needs the snow key. Bounce up to the frosty ledges!",
+};
+
+export const LEVELS: readonly Level[] = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4];
 
 export function levelAt(index: number): Level {
   return LEVELS[index] ?? LEVEL_1;

@@ -13,6 +13,7 @@ import {
   Leaf,
   Maximize,
   Moon,
+  Snowflake,
   Sunrise,
   Minimize,
   Pause,
@@ -94,6 +95,18 @@ const GUIDES: Record<number, Guide> = {
     ],
     home: "Home by sunrise!",
     icon: Sunrise,
+  },
+  4: {
+    title: "Snowdrop Hollow",
+    lines: ["Snow has settled over the hollow.", "Two ice floes drift across the frozen river."],
+    steps: [
+      [ArrowRight, "Ride the first floe, then swap to the second when they meet"],
+      [ArrowUp, "Bounce up to the frosty ledges for the snow key"],
+      [Leaf, "Step on the pink bridge switch"],
+      [Heart, "Five critters and one last gap before the gate!"],
+    ],
+    home: "Home, warm and snug!",
+    icon: Snowflake,
   },
 };
 const FIRST_GUIDE = GUIDES[1]!;

@@ -78,7 +78,27 @@ const DAWN: typeof DAY = {
   water: "#8fcbd3",
 };
 
-const THEMES = { day: DAY, night: NIGHT, dawn: DAWN };
+// Snowy hollow: cool pale sky, frosted trees and icy water.
+const SNOW: typeof DAY = {
+  ...DAY,
+  sky: "#bcd3e6",
+  mist: "#d9e6ef",
+  cloud: "#ffffff",
+  far: "#a3bcd2",
+  leaf: "#88a8bf",
+  green: "#5f8f96",
+  shade: "#46707c",
+  dark: "#2f4a5c",
+  grass: "#e9f1f5",
+  light: "#ffffff",
+  dirt: "#a9b3c6",
+  soil: "#8b93aa",
+  bark: "#8d8798",
+  wood: "#b3a6ad",
+  water: "#7fb4d6",
+};
+
+const THEMES = { day: DAY, night: NIGHT, dawn: DAWN, snow: SNOW };
 
 let C = DAY;
 
@@ -385,6 +405,15 @@ function nightSky(c: Ctx, t: number) {
 // A drifting log raft with rope ties, outlined so it reads as a platform.
 function raft(c: Ctx, r: Rect) {
   const x = Math.round(r.x);
+  if (C === SNOW) {
+    // An ice floe: a white slab with a snowy top and blue cracks.
+    outlined(c, x, r.y, [
+      [0, 0, r.w, 9, C.sky],
+      [0, 0, r.w, 4, C.white],
+    ]);
+    for (let n = 10; n < r.w; n += 18) block(c, x + n, r.y + 5, 6, 2, C.water);
+    return;
+  }
   outlined(c, x, r.y, [
     [0, 0, r.w, 9, C.wood],
     [0, 0, r.w, 3, C.cream],
@@ -405,6 +434,7 @@ const SCENERY: Record<number, { trees: number[]; pines: number[] }> = {
   1: { trees: [24, 193, 636, 1030, 1470], pines: [112, 455, 1120, 1350] },
   2: { trees: [70, 560, 905, 1330, 1760], pines: [235, 760, 1445, 1950] },
   3: { trees: [40, 420, 880, 1560, 2060], pines: [150, 1010, 1790, 2250] },
+  4: { trees: [60, 1045, 1790, 2330], pines: [130, 420, 1400, 2110, 2560] },
 };
 
 export function render(c: Ctx, g: GameState, title = false) {
@@ -454,7 +484,14 @@ export function render(c: Ctx, g: GameState, title = false) {
     block(c, 475, 284, 6, 3, C.pink);
   } else {
     for (const w of L.water) water(c, w.x, w.y, w.w, w.h, t);
-    for (const p of L.platforms) ground(c, p.x, p.y, p.w, p.h, p.h < 30);
+    for (const p of L.platforms) {
+      ground(c, p.x, p.y, p.w, p.h, p.h < 30);
+      if (C === SNOW) {
+        // A soft snow cap under the dark lip, with little drifts on top.
+        block(c, p.x, p.y + 2, p.w, 6, C.white);
+        for (let n = 6; n < p.w - 8; n += 26) block(c, p.x + n, p.y - 2, 9, 2, C.white);
+      }
+    }
     const clear = [...L.water, ...L.springs, L.switch];
     for (let i = 0; i < Math.floor(L.worldW / 31); i++) {
       const x = i * 31 + 12;
@@ -533,6 +570,13 @@ export function render(c: Ctx, g: GameState, title = false) {
     const x = (i * 83 + t * (4 + (i % 3))) % 650;
     const y = 80 + ((i * 37) % 205) + Math.sin(t + i) * 7;
     block(c, x, y, 3, 2, i % 2 ? C.cream : C.pink);
+  }
+  if (!title && C === SNOW) {
+    for (let i = 0; i < 34; i++) {
+      const x = (i * 71 + Math.sin(t * 0.9 + i) * 10 - cam * 0.5 + 64000) % 640;
+      const y = (i * 43 + t * (16 + (i % 4) * 5)) % 300;
+      block(c, x, y, i % 3 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1, C.white);
+    }
   }
   if (!title) {
     for (let i = 0; i < (night ? 12 : 6); i++) {
