@@ -81,10 +81,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Bunny's Little World" },
+      { title: "Bunny Hops" },
       { name: "description", content: "A cozy pixel-art woodland puzzle adventure." },
-      { name: "author", content: "Bunny's Little World" },
-      { property: "og:title", content: "Bunny's Little World" },
+      { name: "author", content: "Bunny Hops" },
+      { property: "og:title", content: "Bunny Hops" },
       { property: "og:description", content: "A cozy pixel-art woodland puzzle adventure." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

@@ -6,13 +6,13 @@ import { BunnyGame } from "../game/BunnyGame";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Bunny's Little World — A cozy pixel adventure" },
+      { title: "Bunny Hops — A cozy pixel adventure" },
       {
         name: "description",
         content:
           "A little bunny. A big adventure. Hop into a charming pixel-art forest, find treasures, and solve a woodland puzzle.",
       },
-      { property: "og:title", content: "Bunny's Little World" },
+      { property: "og:title", content: "Bunny Hops" },
       {
         property: "og:description",
         content: "Your next little escape: a playable, cozy woodland puzzle adventure.",
